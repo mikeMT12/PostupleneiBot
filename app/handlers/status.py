@@ -1,25 +1,30 @@
 from aiogram import Router
-from aiogram.filters import Command
 from aiogram.types import Message
 
-from app.services.status_service import get_user_status
-from app.services.share_service import create_share_token
+from app.services.user_service import (
+    get_user_by_telegram_id,
+)
+
+from app.services.tracking_service import (
+    get_user_trackings,
+)
 
 
 router = Router()
 
 
-@router.message(Command("status"))
+@router.message(lambda message: message.text == "📊 Статус")
 async def status_command(
     message: Message
 ):
 
-    data = await get_user_status(
-        telegram_id=message.from_user.id
+    user = await get_user_by_telegram_id(
+        message.from_user.id
     )
 
 
-    if not data:
+    if user is None:
+
         await message.answer(
             "Ты ещё не зарегистрирован.\n"
             "Используй /start"
@@ -28,53 +33,59 @@ async def status_command(
         return
 
 
-    user = data["user"]
-    applicant = data["applicant"]
-    links = data["links"]
+    trackings = await get_user_trackings(
+        user.id
+    )
+
+
+    if not trackings:
+
+        await message.answer(
+            "У тебя пока нет добавленных направлений."
+        )
+
+        return
+
 
 
     text = (
-        "📊 Твои данные\n\n"
-        f"Имя: {user.first_name}\n\n"
+        f"👤 {user.name}\n"
+        f"🆔 ID поступления: {user.applicant_id}\n\n"
+        "📚 Твои направления:\n\n"
     )
 
 
-    if applicant:
+    for tracking in trackings:
+
         text += (
-            f"ID абитуриента: "
-            f"{applicant.applicant_id}\n\n"
-        )
-    else:
-        text += (
-            "ID абитуриента не указан\n\n"
+            f"🏛 {tracking.university or 'Не определён'}\n"
+            f"📖 {tracking.direction or 'Не определено'}\n"
+            f"📍 Место: {tracking.position or '—'}\n"
         )
 
 
-    text += "🔗 Списки:\n"
+        if tracking.last_position:
 
-
-    if links:
-        for index, link in enumerate(
-            links,
-            start=1
-        ):
-            text += (
-                f"{index}. {link.url}\n"
+            diff = (
+                tracking.last_position
+                - tracking.position
             )
 
-    else:
-        text += "Нет ссылок\n"
+            if diff > 0:
+
+                text += (
+                    f"📈 Поднялся на {diff} мест\n"
+                )
+
+            elif diff < 0:
+
+                text += (
+                    f"📉 Опустился на {abs(diff)} мест\n"
+                )
 
 
-    token = await create_share_token(
-        user_id=user.id
-    )
+        text += "\n"
 
-
-    text += (
-        "\n👨‍👩‍👦 Ссылка для родителей:\n"
-        f"https://t.me/PostupleneiHelper_bot?start=share_{token}"
-    )
 
 
     await message.answer(

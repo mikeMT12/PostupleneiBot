@@ -1,20 +1,23 @@
 from aiogram import Router
-from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
+from aiogram.fsm.context import FSMContext
 
-from sqlalchemy import select
+from app.states.registration import RegistrationState
 
-from app.database import async_session
-from app.database.models import User
+from app.services.user_service import (
+    get_user_by_telegram_id,
+    create_user,
+)
 
-from app.states import RegistrationState
+from app.services.tracking_service import (
+    create_tracking,
+)
 
-from app.services.applicant_service import create_applicant
-from app.services.link_service import create_link
-from app.services.share_service import create_share_token
+from app.keyboards.main_menu import main_menu
 
 
 router = Router()
+
 
 
 @router.message(RegistrationState.waiting_name)
@@ -22,47 +25,22 @@ async def process_name(
     message: Message,
     state: FSMContext
 ):
-    async with async_session() as session:
-
-        result = await session.execute(
-            select(User).where(
-                User.telegram_id == message.from_user.id
-            )
-        )
-
-        user = result.scalar_one_or_none()
-
-        if user:
-            user.first_name = message.text
-            user.username = message.from_user.username
-
-            await session.commit()
-
-        else:
-            user = User(
-                telegram_id=message.from_user.id,
-                username=message.from_user.username,
-                first_name=message.text,
-            )
-
-            session.add(user)
-
-            await session.commit()
-
-            await session.refresh(user)
 
     await state.update_data(
-        user_id=user.id
+        name=message.text.strip()
     )
 
+
     await message.answer(
-        "Отлично!\n\n"
-        "Теперь отправь свой ID абитуриента."
+        "Отлично ✅\n\n"
+        "Теперь отправь свой ID поступления."
     )
+
 
     await state.set_state(
         RegistrationState.waiting_applicant_id
     )
+
 
 
 @router.message(RegistrationState.waiting_applicant_id)
@@ -70,44 +48,79 @@ async def process_applicant_id(
     message: Message,
     state: FSMContext
 ):
-    data = await state.get_data()
 
-    await create_applicant(
-        user_id=data["user_id"],
-        applicant_id=message.text,
+    await state.update_data(
+        applicant_id=message.text.strip()
     )
+
 
     await message.answer(
         "ID сохранён ✅\n\n"
-        "Теперь отправь ссылку на конкурсный список."
+        "Теперь отправь ссылки на конкурсные списки.\n\n"
+        "Можно отправить несколько ссылок сразу.\n"
+        "Каждая ссылка с новой строки."
     )
+
 
     await state.set_state(
         RegistrationState.waiting_links
     )
 
 
+
 @router.message(RegistrationState.waiting_links)
-async def process_link(
+async def process_links(
     message: Message,
     state: FSMContext
 ):
+
     data = await state.get_data()
 
-    await create_link(
-        user_id=data["user_id"],
-        url=message.text,
+
+    telegram_id = message.from_user.id
+
+
+    user = await get_user_by_telegram_id(
+        telegram_id
     )
 
-    token = await create_share_token(
-        user_id=data["user_id"]
-    )
+
+    if user is None:
+
+        user = await create_user(
+            telegram_id=telegram_id,
+            name=data["name"],
+            applicant_id=data["applicant_id"],
+        )
+
+
+    links = [
+        link.strip()
+        for link in message.text.splitlines()
+        if link.strip()
+    ]
+
+
+    added = 0
+
+
+    for link in links:
+
+        await create_tracking(
+            user_id=user.id,
+            url=link,
+        )
+
+        added += 1
+
+
 
     await message.answer(
-        "Ссылка сохранена ✅\n\n"
-        "Теперь я могу отслеживать твои списки.\n\n"
-        "Ссылка для родителей:\n"
-        f"https://t.me/PostupleneiHelper_bot?start=share_{token}"
+        f"Готово ✅\n\n"
+        f"Добавлено направлений: {added}\n\n"
+        f"Теперь я могу отслеживать твои списки.",
+        reply_markup=main_menu
     )
+
 
     await state.clear()

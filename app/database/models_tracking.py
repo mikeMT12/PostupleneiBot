@@ -7,10 +7,13 @@ from sqlalchemy import (
     ForeignKey,
 )
 
-from sqlalchemy.orm import Mapped
-from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import (
+    Mapped,
+    mapped_column,
+)
 
-from app.database.models_base import Base
+from app.database.base import Base
+
 
 
 class Tracking(Base):
@@ -30,20 +33,26 @@ class Tracking(Base):
     )
 
 
-    application_number: Mapped[str] = mapped_column(
-        String,
-        nullable=False
-    )
-
-
     url: Mapped[str] = mapped_column(
         String,
         nullable=False
     )
 
 
-    title: Mapped[str | None] = mapped_column(
+    university: Mapped[str | None] = mapped_column(
         String,
+        nullable=True
+    )
+
+
+    direction: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True
+    )
+
+
+    position: Mapped[int | None] = mapped_column(
+        Integer,
         nullable=True
     )
 
@@ -51,12 +60,6 @@ class Tracking(Base):
     last_position: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True
-    )
-
-
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow
     )
 
 

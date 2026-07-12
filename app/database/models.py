@@ -1,33 +1,56 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    Integer,
+    String,
+    DateTime,
+)
+
+from sqlalchemy.orm import (
+    Mapped,
+    mapped_column,
+)
 
 from app.database.base import Base
 
 
+
 class User(Base):
+
     __tablename__ = "users"
 
+
     id: Mapped[int] = mapped_column(
+        Integer,
         primary_key=True
     )
 
+
     telegram_id: Mapped[int] = mapped_column(
-        BigInteger,
+        Integer,
         unique=True,
         nullable=False
     )
 
-    username: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True
+
+    name: Mapped[str] = mapped_column(
+        String,
+        nullable=False
     )
 
-    first_name: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True
+
+    applicant_id: Mapped[str] = mapped_column(
+        String,
+        nullable=False
     )
+
+
+    share_token: Mapped[str] = mapped_column(
+        String,
+        unique=True,
+        nullable=False
+    )
+
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,

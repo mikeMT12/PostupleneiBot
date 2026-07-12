@@ -1,20 +1,33 @@
 import aiohttp
+
 from bs4 import BeautifulSoup
 
-from app.parser.base import BaseParser
+
+class PostupashkinParser:
 
 
-class PostupashkinParser(BaseParser):
+    async def parse(
+        self,
+        url: str,
+        applicant_id: str,
+    ):
 
-    async def parse_position(self):
+        try:
 
-        async with aiohttp.ClientSession() as session:
+            async with aiohttp.ClientSession() as session:
 
-            async with session.get(
-                self.url
-            ) as response:
+                async with session.get(
+                    url,
+                    timeout=20
+                ) as response:
 
-                html = await response.text()
+                    html = await response.text()
+
+
+        except Exception:
+
+            return None
+
 
 
         soup = BeautifulSoup(
@@ -23,9 +36,34 @@ class PostupashkinParser(BaseParser):
         )
 
 
-        title = self.parse_title(
+        title = soup.find(
+            "h1"
+        )
+
+
+        if title:
+
+            full_title = title.get_text(
+                " ",
+                strip=True
+            )
+
+        else:
+
+            full_title = "Неизвестное направление"
+
+
+
+        university = self.extract_university(
             soup
         )
+
+
+        direction = full_title.replace(
+            "Конкурсный список:",
+            ""
+        ).strip()
+
 
 
         rows = soup.find_all(
@@ -36,10 +74,6 @@ class PostupashkinParser(BaseParser):
 
         for row in rows:
 
-            place = row.get(
-                "data-place"
-            )
-
 
             columns = row.find_all(
                 "td"
@@ -47,53 +81,56 @@ class PostupashkinParser(BaseParser):
 
 
             if len(columns) < 2:
+
                 continue
 
 
-            application_number = (
-                columns[1]
-                .get_text(strip=True)
+
+            application_number = columns[1].get_text(
+                strip=True
             )
 
 
-            if application_number == self.applicant_id:
+            if application_number == str(applicant_id):
+
+
+                place = columns[0].find(
+                    "span",
+                    class_="pnum"
+                )
+
+
+                if place:
+
+                    position = int(
+                        place.get_text(strip=True)
+                    )
+
+                else:
+
+                    position = None
+
+
 
                 return {
-                    "position": int(place),
-                    "title": title,
+                    "university": university,
+                    "direction": direction,
+                    "position": position,
                 }
 
 
-        return {
-            "position": None,
-            "title": title,
-        }
+
+        return None
 
 
-    def parse_title(
+
+    def extract_university(
         self,
-        soup: BeautifulSoup
+        soup
     ):
 
-        heading = soup.find(
-            "h1"
-        )
+        # пока заглушка.
+        # разные страницы postupashkin
+        # могут иметь разную структуру
 
-
-        if not heading:
-            return "Название не найдено"
-
-
-        title = heading.get_text(
-            " ",
-            strip=True
-        )
-
-
-        title = title.replace(
-            "Конкурсный список:",
-            ""
-        )
-
-
-        return title.strip()
+        return "Неизвестный вуз"

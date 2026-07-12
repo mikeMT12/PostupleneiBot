@@ -1,25 +1,26 @@
-from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
+from aiogram.types import (
+    ReplyKeyboardMarkup,
+    KeyboardButton,
+)
 
 
 main_menu = ReplyKeyboardMarkup(
     keyboard=[
         [
             KeyboardButton(
-                text="🎓 Мой профиль"
-            ),
-            KeyboardButton(
-                text="📝 Моё поступление"
-            ),
+                text="👤 Мои данные"
+            )
         ],
         [
             KeyboardButton(
-                text="📚 Университеты"
-            ),
+                text="🔄 Проверить списки"
+            )
+        ],
+        [
             KeyboardButton(
-                text="⚙️ Настройки"
-            ),
+                text="🔗 Ссылка для просмотра"
+            )
         ],
     ],
     resize_keyboard=True,
-    input_field_placeholder="Выберите действие",
 )
