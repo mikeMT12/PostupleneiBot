@@ -8,6 +8,7 @@ from app.services.tracking_service import (
 )
 
 from app.parser.postupashkin import PostupashkinParser
+from app.utils.position import format_position_change
 
 
 router = Router()
@@ -98,30 +99,12 @@ async def check_lists(
 
 
 
-        change = ""
-
-
-
-        if old_position and result["position"]:
-
-            diff = old_position - result["position"]
-
-
-            if diff > 0:
-
-                change = f" ⬆️ +{diff}"
-
-
-            elif diff < 0:
-
-                change = f" ⬇️ {diff}"
-
-
+        change = format_position_change(old_position, result["position"])
 
         result_text += (
             f"🏛 {result['university']}\n"
             f"📚 {result['direction']}\n"
-            f"📍 Место: {result['position']}{change}\n\n"
+            f"📍 Место: {change}\n\n"
         )
 
 

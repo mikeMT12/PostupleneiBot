@@ -10,6 +10,7 @@ from app.services.user_service import (
 
 from app.services.viewer_service import (
     create_viewer_session,
+    save_applicant,
 )
 
 from app.states.registration import RegistrationState
@@ -58,15 +59,25 @@ async def start_command(
 
                 return
 
+            if user.telegram_id == message.from_user.id:
+                await message.answer(
+                    "Это ваша ссылка для просмотра. Отправьте её другим пользователям, чтобы они могли видеть ваши результаты.",
+                    reply_markup=main_menu
+                )
+                return
 
             await create_viewer_session(
                 viewer_telegram_id=message.from_user.id,
                 user_id=user.id,
             )
 
+            await save_applicant(
+                viewer_telegram_id=message.from_user.id,
+                user_id=user.id,
+            )
 
             await message.answer(
-                "📊 Просмотр поступления\n\n"
+                f"📊 Просмотр поступления: {user.name}\n\n"
                 "Здесь можно посмотреть текущие результаты.",
                 reply_markup=view_menu
             )

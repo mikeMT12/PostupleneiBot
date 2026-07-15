@@ -10,6 +10,11 @@ view_menu = ReplyKeyboardMarkup(
             KeyboardButton(
                 text="🔄 Обновить результаты"
             )
+        ],
+        [
+            KeyboardButton(
+                text="⬅️ Вернуться к себе"
+            )
         ]
     ],
     resize_keyboard=True,

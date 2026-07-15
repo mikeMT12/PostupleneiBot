@@ -3,6 +3,7 @@ from app.database.database import engine
 
 from app.database.models import User
 from app.database.models_tracking import Tracking
+from app.database.models_viewer import ViewerSession, SavedApplicant
 
 
 

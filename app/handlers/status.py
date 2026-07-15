@@ -8,6 +8,7 @@ from app.services.user_service import (
 from app.services.tracking_service import (
     get_user_trackings,
 )
+from app.utils.position import format_position_change
 
 
 router = Router()
@@ -57,34 +58,13 @@ async def status_command(
 
     for tracking in trackings:
 
+        pos_change = format_position_change(tracking.last_position, tracking.position)
+
         text += (
             f"🏛 {tracking.university or 'Не определён'}\n"
             f"📖 {tracking.direction or 'Не определено'}\n"
-            f"📍 Место: {tracking.position or '—'}\n"
+            f"📍 Место: {pos_change}\n\n"
         )
-
-
-        if tracking.last_position:
-
-            diff = (
-                tracking.last_position
-                - tracking.position
-            )
-
-            if diff > 0:
-
-                text += (
-                    f"📈 Поднялся на {diff} мест\n"
-                )
-
-            elif diff < 0:
-
-                text += (
-                    f"📉 Опустился на {abs(diff)} мест\n"
-                )
-
-
-        text += "\n"
 
 
 

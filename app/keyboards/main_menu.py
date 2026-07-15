@@ -21,6 +21,11 @@ main_menu = ReplyKeyboardMarkup(
                 text="🔗 Ссылка для просмотра"
             )
         ],
+        [
+            KeyboardButton(
+                text="👥 Сохраненные абитуриенты"
+            )
+        ],
     ],
     resize_keyboard=True,
 )
